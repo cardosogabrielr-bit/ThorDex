@@ -1,0 +1,44 @@
+{
+  "_comment": "Arquivo compartilhado entre os apps do Gabriel (ThorDex, ThorLauncher, Ashes of Madness). Campos vazios escondem a seção correspondente.",
+  "author": "Gabriel Cardoso",
+  "tagline": "Small crowd-sourced tools for everyday things.",
+  "support": {
+    "kofi_url": "",
+    "pix_key": "",
+    "pix_name": "Gabriel Cardoso",
+    "pix_city": "SAO PAULO"
+  },
+  "community": {
+    "discord_url": ""
+  },
+  "apps": [
+    {
+      "id": "thordex",
+      "name": "ThorDex",
+      "description": "Second-screen companion for monster-catching RPGs: live OCR, team advisor, offline dex and builds."
+    },
+    {
+      "id": "thorlauncher",
+      "name": "ThorLauncher",
+      "description": "Dual-screen game launcher for the AYN Thor."
+    },
+    {
+      "id": "ashes-of-madness",
+      "name": "Ashes of Madness",
+      "description": "Post-apocalyptic survival game."
+    }
+  ],
+  "app_license": {
+    "name": "All rights reserved",
+    "text": "© 2026 Gabriel Cardoso. Free for personal use. Not affiliated with, endorsed or sponsored by Nintendo, Game Freak, Creatures or The Pokémon Company. Pokémon and all related names are trademarks of their respective owners."
+  },
+  "third_party": [
+    { "name": "PokeAPI (data)", "license": "BSD 3-Clause", "url": "https://github.com/PokeAPI/pokeapi" },
+    { "name": "PokeAPI sprites", "license": "Images © Nintendo / Game Freak / Creatures; collected by PokeAPI", "url": "https://github.com/PokeAPI/sprites" },
+    { "name": "pkmn/smogon (builds data)", "license": "MIT (code); set data © Smogon University", "url": "https://github.com/pkmn/smogon" },
+    { "name": "Google ML Kit Text Recognition", "license": "ML Kit Terms of Service", "url": "https://developers.google.com/ml-kit/terms" },
+    { "name": "Jetpack Compose / AndroidX", "license": "Apache License 2.0", "url": "https://developer.android.com/jetpack/androidx" },
+    { "name": "Kotlin & kotlinx.coroutines", "license": "Apache License 2.0", "url": "https://github.com/JetBrains/kotlin" },
+    { "name": "ZXing (QR codes)", "license": "Apache License 2.0", "url": "https://github.com/zxing/zxing" }
+  ]
+}

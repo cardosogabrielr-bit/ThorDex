@@ -42,6 +42,7 @@ import com.gabriel.thordex.ocr.CaptureService
 import com.gabriel.thordex.ocr.OcrBus
 import com.gabriel.thordex.ui.AboutScreen
 import com.gabriel.thordex.ui.BattleScreen
+import com.gabriel.thordex.ui.CameraScreen
 import com.gabriel.thordex.ui.C
 import com.gabriel.thordex.ui.DexScreen
 import com.gabriel.thordex.ui.EntryScreen
@@ -70,6 +71,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         OcrBus.permanent.value = ocrPermanentlyAllowed()
+        // painel flutuante ligado (modo tela única): reabre ao voltar para o app
+        if (PlayerDb.get(this).overlayEnabled && com.gabriel.thordex.overlay.OverlayService.canDraw(this)) {
+            com.gabriel.thordex.overlay.OverlayService.start(this)
+        }
         // Início automático: com a permissão permanente não aparece nenhum diálogo
         if (!autoTried && !OcrBus.running.value && PlayerDb.get(this).autoOcr && OcrBus.permanent.value) {
             autoTried = true
@@ -112,7 +117,9 @@ private fun App(vm: AppViewModel, onStartOcr: () -> Unit, onStopOcr: () -> Unit)
                 return@Box
             }
             val entry = vm.entrySpecies
-            if (entry != null) {
+            if (vm.cameraOpen) {
+                CameraScreen(vm)
+            } else if (entry != null) {
                 EntryScreen(vm, entry)
             } else when (vm.tab) {
                 Tab.BATTLE -> BattleScreen(vm, onStartOcr, onStopOcr)

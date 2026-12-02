@@ -71,7 +71,12 @@ class Recommender(private val ref: RefDb) {
     fun recommend(version: Version, rules: GameRules, enemySpeciesId: Int, enemyLevel: Int, team: List<TeamMember>): Recommendation {
         val gen = version.generation
         val enemy = ref.mon(enemySpeciesId, gen, rules.abilities)
-        val enemyMoves = ref.wildMoves(enemy.pokemonId, enemyLevel, version.versionGroupId)
+        // Selvagem: os 4 últimos golpes por nível. Sem essa informação (ex.: Pokémon Champions, batalhas
+        // contra jogadores), estima golpes de mesmo tipo (STAB) com poder 80 no melhor status de ataque.
+        val enemyMoves = ref.wildMoves(enemy.pokemonId, enemyLevel, version.versionGroupId).ifEmpty {
+            val physical = (enemy.stats["attack"] ?: 0) >= (enemy.stats["special-attack"] ?: 0)
+            enemy.types.map { t -> Move(-1, "${t.replaceFirstChar { it.uppercase() }} attack (est.)", 80, t, if (physical) "physical" else "special") }
+        }
         val enemyHp = hp(enemy, enemyLevel)
 
         val ranking = team.map { member ->

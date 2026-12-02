@@ -60,6 +60,16 @@ class PlayerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         get() = getSetting("auto_ocr") != "0"
         set(v) = setSetting("auto_ocr", if (v) "1" else "0")
 
+    /** Ritmo do OCR: "fast", "balanced" (padrão) ou "eco". */
+    var ocrMode: String
+        get() = getSetting("ocr_mode") ?: "balanced"
+        set(v) = setSetting("ocr_mode", v)
+
+    /** Painel flutuante (modo tela única). */
+    var overlayEnabled: Boolean
+        get() = getSetting("overlay") == "1"
+        set(v) = setSetting("overlay", if (v) "1" else "0")
+
     fun ruleOverrides(versionId: Int): Map<String, Boolean> {
         val json = getSetting("rules_$versionId") ?: return emptyMap()
         val o = JSONObject(json)

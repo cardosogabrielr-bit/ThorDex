@@ -8,6 +8,10 @@ object OcrBus {
     val running = MutableStateFlow(false)
     /** true quando a captura de tela foi liberada de forma permanente (sem diálogo) */
     val permanent = MutableStateFlow(false)
+    /** pausa manual (ex.: painel flutuante aberto ou usuário pausou) */
+    val paused = MutableStateFlow(false)
+    /** origem da última leitura: "screen" ou "camera" */
+    val source = MutableStateFlow("screen")
     val status = MutableStateFlow("OCR off")
     private val _events = MutableStateFlow<OcrEvent?>(null)
     val events: StateFlow<OcrEvent?> = _events

@@ -15,7 +15,7 @@
     {
       "id": "thordex",
       "name": "ThorDex",
-      "description": "Second-screen companion for monster-catching RPGs: live OCR, team advisor, offline dex and builds."
+      "description": "Companion for monster-catching RPGs: live OCR (screen or TV camera), team advisor, offline dex and builds, floating panel for single-screen devices."
     },
     {
       "id": "thorlauncher",
@@ -33,12 +33,50 @@
     "text": "© 2026 Gabriel Cardoso. Free for personal use. Not affiliated with, endorsed or sponsored by Nintendo, Game Freak, Creatures or The Pokémon Company. Pokémon and all related names are trademarks of their respective owners."
   },
   "third_party": [
-    { "name": "PokeAPI (data)", "license": "BSD 3-Clause", "url": "https://github.com/PokeAPI/pokeapi" },
-    { "name": "PokeAPI sprites", "license": "Images © Nintendo / Game Freak / Creatures; collected by PokeAPI", "url": "https://github.com/PokeAPI/sprites" },
-    { "name": "pkmn/smogon (builds data)", "license": "MIT (code); set data © Smogon University", "url": "https://github.com/pkmn/smogon" },
-    { "name": "Google ML Kit Text Recognition", "license": "ML Kit Terms of Service", "url": "https://developers.google.com/ml-kit/terms" },
-    { "name": "Jetpack Compose / AndroidX", "license": "Apache License 2.0", "url": "https://developer.android.com/jetpack/androidx" },
-    { "name": "Kotlin & kotlinx.coroutines", "license": "Apache License 2.0", "url": "https://github.com/JetBrains/kotlin" },
-    { "name": "ZXing (QR codes)", "license": "Apache License 2.0", "url": "https://github.com/zxing/zxing" }
+    {
+      "name": "PokeAPI (data)",
+      "license": "BSD 3-Clause",
+      "url": "https://github.com/PokeAPI/pokeapi"
+    },
+    {
+      "name": "PokeAPI sprites",
+      "license": "Images © Nintendo / Game Freak / Creatures; collected by PokeAPI",
+      "url": "https://github.com/PokeAPI/sprites"
+    },
+    {
+      "name": "pkmn/smogon (builds data)",
+      "license": "MIT (code); set data © Smogon University",
+      "url": "https://github.com/pkmn/smogon"
+    },
+    {
+      "name": "Pokémon Champions data (pokemon-champions-data)",
+      "license": "CC BY 4.0 — imported into ThorDex's database",
+      "url": "https://github.com/otterlyclueless/pokemon-champions-data"
+    },
+    {
+      "name": "Google ML Kit Text Recognition",
+      "license": "ML Kit Terms of Service",
+      "url": "https://developers.google.com/ml-kit/terms"
+    },
+    {
+      "name": "CameraX",
+      "license": "Apache License 2.0",
+      "url": "https://developer.android.com/jetpack/androidx/releases/camera"
+    },
+    {
+      "name": "Jetpack Compose / AndroidX",
+      "license": "Apache License 2.0",
+      "url": "https://developer.android.com/jetpack/androidx"
+    },
+    {
+      "name": "Kotlin & kotlinx.coroutines",
+      "license": "Apache License 2.0",
+      "url": "https://github.com/JetBrains/kotlin"
+    },
+    {
+      "name": "ZXing (QR codes)",
+      "license": "Apache License 2.0",
+      "url": "https://github.com/zxing/zxing"
+    }
   ]
 }

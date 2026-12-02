@@ -25,6 +25,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Kotlin error annotations
+        run: |
+          cat > kotlin-matcher.json <<'JSON'
+          {"problemMatcher":[{"owner":"kotlinc","pattern":[{"regexp":"^e: file://(.+):(\\d+):(\\d+) (.+)$","file":1,"line":2,"column":3,"message":4}]}]}
+          JSON
+          echo "::add-matcher::kotlin-matcher.json"
+
       - name: Build debug APK
         run: |
           chmod +x gradlew

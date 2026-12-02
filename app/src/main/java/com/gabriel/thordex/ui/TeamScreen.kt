@@ -95,10 +95,10 @@ fun TeamScreen(vm: AppViewModel) {
     }
 
     pickingSlot?.let { slot ->
-        val names = remember(version) { vm.ref.speciesNames.filter { (vm.ref.speciesGeneration[it.first] ?: 99) <= version.generation } }
+        val names = remember(version) { vm.ref.availableSpecies(version) }
         SpeciesPicker(names, "Add to slot $slot", onDismiss = { pickingSlot = null }) { id ->
             pickingSlot = null
-            val lv = vm.team.map { it.level }.average().takeIf { !it.isNaN() }?.toInt() ?: 5
+            val lv = vm.defaultLevel()
             val m = TeamMember(slot, id, lv, emptyList(), null)
             vm.saveMember(m)
             editing = m
@@ -185,7 +185,7 @@ private fun MemberEditor(vm: AppViewModel, initial: TeamMember, onClose: () -> U
                 }
             }
             Card {
-                Label("Builds (Smogon · Gen ${version.generation})")
+                Label(if (vm.isChampions) "Builds (Smogon · Pokémon Champions)" else "Builds (Smogon · Gen ${version.generation})")
                 if (builds.isEmpty()) T("No builds for this Pokémon in this generation.", 13.sp, C.muted)
                 builds.take(8).forEach { b ->
                     Column(
@@ -234,6 +234,7 @@ fun sourceLabel(l: LearnedMove): String = when (l.method) {
     "machine" -> l.tm?.let { if (it > 100) "HM ${it - 100}" else "TM $it" } ?: "TM"
     "tutor" -> "Tutor"
     "egg" -> "Egg"
+    "champions" -> "Learnable"
     else -> cap(l.method)
 }
 

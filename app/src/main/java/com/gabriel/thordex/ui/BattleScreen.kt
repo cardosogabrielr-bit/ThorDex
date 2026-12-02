@@ -73,10 +73,23 @@ fun BattleScreen(vm: AppViewModel, onStartOcr: () -> Unit, onStopOcr: () -> Unit
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Dot(if (running) C.cyan else C.muted)
             T("${version.name} · $status", 12.sp, C.muted, modifier = Modifier.weight(1f))
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (running) Btn("Stop OCR") { onStopOcr() } else Btn("Start live OCR", primary = true) { onStartOcr() }
+            Btn("TV camera") { vm.cameraOpen = true }
             Btn("Search") { picking = true }
         }
 
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        // aparelho com uma tela só (celular, Retroid, Odin…): sugere o painel flutuante
+        val singleScreen = remember { ctx.getSystemService(android.hardware.display.DisplayManager::class.java).displays.size <= 1 }
+        if (singleScreen && !vm.player.overlayEnabled) {
+            Card(borderColor = C.cyan) {
+                T("Single-screen device?", 15.sp, weight = FontWeight.Bold)
+                T("Turn on the floating panel in the Game tab to see ThorDex on top of the game.", 12.sp, C.muted)
+                Btn("Open Game settings") { vm.tab = Tab.GAME }
+            }
+        }
         if (enemy == null) {
             Card {
                 T("No Pokémon yet", 18.sp, weight = FontWeight.Bold)
@@ -120,7 +133,7 @@ fun BattleScreen(vm: AppViewModel, onStartOcr: () -> Unit, onStopOcr: () -> Unit
                 }
                 Card {
                     Label("Where to find in ${version.name}")
-                    if (d.spots.isEmpty()) T("Not found in the wild in this game (or no data).", 13.sp, C.muted)
+                    if (d.spots.isEmpty()) T(if (vm.isChampions) "Pokémon Champions is a battle-only game: no wild encounters." else "Not found in the wild in this game (or no data).", 13.sp, C.muted)
                     d.spots.take(4).forEach { s ->
                         Row(Modifier.fillMaxWidth()) {
                             T("${s.location} · ${cap(s.method)}", 13.sp, modifier = Modifier.weight(1f))
@@ -133,10 +146,10 @@ fun BattleScreen(vm: AppViewModel, onStartOcr: () -> Unit, onStopOcr: () -> Unit
     }
 
     if (picking) {
-        val names = remember(version) { vm.ref.speciesNames.filter { (vm.ref.speciesGeneration[it.first] ?: 99) <= version.generation } }
+        val names = remember(version) { vm.ref.availableSpecies(version) }
         SpeciesPicker(names, "Enemy Pokémon", onDismiss = { picking = false }) { id ->
             picking = false
-            vm.setEnemy(id, vm.enemy?.level ?: vm.team.map { it.level }.average().takeIf { !it.isNaN() }?.toInt() ?: 10, "Manual")
+            vm.setEnemy(id, vm.enemy?.level ?: vm.defaultLevel(), "Manual")
             vm.tab = Tab.BATTLE
         }
     }

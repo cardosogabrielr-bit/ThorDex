@@ -4,7 +4,7 @@
 
 Play on the top screen. ThorDex watches it with on-device OCR and turns the bottom screen into a live battle assistant: it recognizes the wild Pokémon you just met, tells you which member of your team to send, what it is weak to and where to find it in the game you are playing — fully offline.
 
-Made for the **AYN Thor** (1240×1080 bottom screen, landscape), and it should work on other dual-screen devices such as the AYANEO Pocket DS or Retroid Dual setups.
+Made for the **AYN Thor** (1240×1080 bottom screen, landscape). On **single-screen** phones and handhelds it runs as a **floating panel** over the game, and it can also read a game playing on a **TV through the camera**.
 
 > Not affiliated with, endorsed or sponsored by Nintendo, Game Freak, Creatures or The Pokémon Company. See [Disclaimer](#disclaimer).
 
@@ -20,6 +20,10 @@ Made for the **AYN Thor** (1240×1080 bottom screen, landscape), and it should w
 - **Team builder** — six slots, level, moves picked from what the species can learn *in that game* (level, TM/HM, tutor).
 - **Builds** — offline competitive sets from Smogon (Gen 1–9), with each move checked against the current game ("TM 24", "Not in FireRed").
 - **Regional Pokédex** — seen / caught tracking per game, fed automatically by the OCR, with game-accurate sprites for Gen 1–5 and default sprites for all 1,025 species.
+- **Pokémon Champions** — selectable as a game: its own roster (with Megas), stats, learnsets, move changes and Smogon sets for VGC 2026 / OU / Battle Stadium. Battle-only, level 50.
+- **Floating panel for single-screen devices** — a draggable bubble over the game; tap it for the recommendation and weaknesses. It is hidden from the OCR capture.
+- **Game on TV** — point the rear camera at the TV; the same OCR identifies the Pokémon.
+- **Battery-aware OCR** — capture only at read time, skips unchanged frames, slows down when idle, with the screen off or when the device is hot. Fast / Balanced / Battery saver modes.
 - **About page** — licenses, support links and the other apps by the author.
 
 ## Requirements
@@ -62,7 +66,8 @@ With the device connected over adb, each debug build also runs the `grantOcrPerm
 - EV yield on the Pokédex, encounter / defeat counters
 - EV tracking per team member (held items, Pokérus, manual calibration)
 - Downloadable sprite and theme packs
-- Camera mode (game on a TV, plushies and cards "in the wild")
+- Doubles-aware recommendations for Pokémon Champions / VGC
+- Camera recognition of plushies and cards "in the wild"
 
 Ideas and bug reports are welcome in [Issues](../../issues).
 
@@ -72,7 +77,7 @@ ThorDex is free. Ko-fi, Pix and Discord links are coming soon and will also be l
 
 ## Disclaimer
 
-ThorDex is a free, non-commercial fan project. Pokémon and all related names, characters and images are trademarks and © of Nintendo, Game Freak, Creatures and The Pokémon Company. Game data comes from [PokeAPI](https://github.com/PokeAPI/pokeapi), sprites from [PokeAPI/sprites](https://github.com/PokeAPI/sprites) and competitive sets from [pkmn/smogon](https://github.com/pkmn/smogon) / Smogon University. ThorDex does not include or distribute any game ROMs.
+ThorDex is a free, non-commercial fan project. Pokémon and all related names, characters and images are trademarks and © of Nintendo, Game Freak, Creatures and The Pokémon Company. Game data comes from [PokeAPI](https://github.com/PokeAPI/pokeapi) and [pokemon-champions-data](https://github.com/otterlyclueless/pokemon-champions-data) (CC BY 4.0), sprites from [PokeAPI/sprites](https://github.com/PokeAPI/sprites) and competitive sets from [pkmn/smogon](https://github.com/pkmn/smogon) / Smogon University. ThorDex does not include or distribute any game ROMs.
 
 ## License
 

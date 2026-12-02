@@ -41,6 +41,42 @@ fun GameScreen(vm: AppViewModel) {
         T("Which game are you playing?", 20.sp, weight = FontWeight.Bold)
         val permanent by OcrBus.permanent.collectAsState()
         var auto by remember { mutableStateOf(vm.player.autoOcr) }
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        Card {
+            Label("Live OCR pace (battery)")
+            var mode by remember { mutableStateOf(vm.player.ocrMode) }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("fast" to "Fast", "balanced" to "Balanced", "eco" to "Battery saver").forEach { (k, l) ->
+                    Btn(l, primary = mode == k) { mode = k; vm.player.ocrMode = k }
+                }
+            }
+            T("Reading pauses by itself when the screen does not change, when the display is off and when the device gets hot.", 11.sp, C.muted)
+        }
+        Card {
+            Label("Floating panel (single-screen devices)")
+            var overlay by remember { mutableStateOf(vm.player.overlayEnabled && com.gabriel.thordex.overlay.OverlayService.canDraw(ctx)) }
+            T("Shows a bubble over the game; tap it to see the recommendation and weaknesses. Hidden from the OCR capture.", 12.sp, C.muted)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                T("Show floating panel", 14.sp, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = overlay,
+                    onCheckedChange = { on ->
+                        if (on && !com.gabriel.thordex.overlay.OverlayService.canDraw(ctx)) {
+                            vm.player.overlayEnabled = true
+                            ctx.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName))
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        } else {
+                            overlay = on
+                            vm.player.overlayEnabled = on
+                            if (on) com.gabriel.thordex.overlay.OverlayService.start(ctx) else com.gabriel.thordex.overlay.OverlayService.stop(ctx)
+                        }
+                    },
+                    colors = SwitchDefaults.colors(checkedTrackColor = C.cyan, checkedThumbColor = C.text, uncheckedTrackColor = C.line, uncheckedThumbColor = C.text, uncheckedBorderColor = C.line),
+                )
+            }
+        }
         Card(borderColor = if (permanent) null else C.yellow) {
             Label("Live OCR permission")
             if (permanent) {
@@ -78,6 +114,6 @@ fun GameScreen(vm: AppViewModel) {
                 list.forEach { v -> Btn(v.name, primary = v.id == version.id) { vm.selectVersion(v.id) } }
             }
         }
-        T("Each game keeps its own Pokédex, team and rules.", 12.sp, C.muted)
+        T("Each game keeps its own Pokédex, team and rules. Pokémon Champions is under Generation 9 (battle-only, level 50).", 12.sp, C.muted)
     }
 }

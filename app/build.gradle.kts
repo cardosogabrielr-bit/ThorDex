@@ -12,8 +12,8 @@ android {
         applicationId = "com.gabriel.thordex"
         minSdk = 31
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.4.0"
         // O Thor é ARM64: empacota só essa arquitetura (APK bem menor)
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -62,6 +62,13 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // OCR offline (modelo embutido no APK)
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Modo "Jogo na TV" (câmera)
+    implementation("androidx.camera:camera-camera2:1.4.1")
+    implementation("androidx.camera:camera-lifecycle:1.4.1")
+    implementation("androidx.camera:camera-view:1.4.1")
+    // Painel flutuante (Compose numa janela de serviço)
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.savedstate:savedstate-ktx:1.2.1")
     // QR code do Pix (página About)
     implementation("com.google.zxing:core:3.5.3")
 }

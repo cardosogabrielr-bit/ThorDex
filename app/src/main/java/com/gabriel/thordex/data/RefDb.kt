@@ -15,7 +15,7 @@ class RefDb private constructor(private val db: SQLiteDatabase) {
 
     companion object {
         private const val ASSET = "pokedex.db"
-        private const val FILE_NAME = "pokedex_v4.db" // trocar o nome ao atualizar o banco
+        private const val FILE_NAME = "pokedex_v5.db" // trocar o nome ao atualizar o banco
 
         @Volatile private var instance: RefDb? = null
 
@@ -49,7 +49,7 @@ class RefDb private constructor(private val db: SQLiteDatabase) {
     private fun Cursor.strOrNull(i: Int): String? = if (isNull(i)) null else getString(i)
 
     // ---------------------------------------------------------------- jogos
-    private val excluded = listOf("japan", "isle-of-armor", "crown-tundra", "teal-mask", "indigo-disk", "colosseum", "xd", "champions", "mega-dimension")
+    private val excluded = listOf("japan", "isle-of-armor", "crown-tundra", "teal-mask", "indigo-disk", "colosseum", "xd", "mega-dimension")
 
     val versions: List<Version> by lazy {
         query(
@@ -62,6 +62,40 @@ class RefDb private constructor(private val db: SQLiteDatabase) {
     }
 
     fun version(id: Int): Version = versions.firstOrNull { it.id == id } ?: versions.first { it.identifier == "firered" }
+
+    // ---------------------------------------------------------------- Pokémon Champions
+    /** Ligado quando o jogo selecionado é o Pokémon Champions (dados próprios: elenco, status, golpes). */
+    @Volatile var championsMode: Boolean = false
+        set(v) { if (field != v) { field = v; moveCache.clear() } }
+
+    data class ChampForm(val id: Int, val name: String, val form: String, val mon: Mon)
+
+    /** Formas do Champions de uma espécie (Base primeiro, depois Megas e outras). */
+    fun champForms(speciesId: Int): List<ChampForm> = query(
+        """SELECT id, name, form, type1, type2, abilities, hp, atk, def, spa, spd, spe FROM champ_pokemon
+           WHERE species_id = ? ORDER BY CASE form WHEN 'Base' THEN 0 ELSE 1 END, id""", speciesId
+    ) { c ->
+        val abilities = c.strOrNull(5)?.split(" / ")?.map { it.lowercase().replace(' ', '-') } ?: emptyList()
+        ChampForm(
+            c.getInt(0), c.getString(1), c.getString(2),
+            Mon(
+                pokemonId = -c.getInt(0), speciesId = speciesId, name = c.getString(1),
+                types = listOfNotNull(c.getString(3), c.strOrNull(4)),
+                stats = mapOf(
+                    "hp" to c.getInt(6), "attack" to c.getInt(7), "defense" to c.getInt(8),
+                    "special-attack" to c.getInt(9), "special-defense" to c.getInt(10), "speed" to c.getInt(11),
+                ),
+                ability = abilities.singleOrNull(),
+            )
+        )
+    }
+
+    private val champSpecies: Set<Int> by lazy { query("SELECT DISTINCT species_id FROM champ_pokemon") { it.getInt(0) }.toSet() }
+
+    /** Espécies que podem aparecer no jogo selecionado (para as buscas). */
+    fun availableSpecies(version: Version): List<Pair<Int, String>> =
+        if (version.versionGroup == "champions") speciesNames.filter { it.first in champSpecies }
+        else speciesNames.filter { (speciesGeneration[it.first] ?: 99) <= version.generation }
 
     // ---------------------------------------------------------------- nomes
     /** (species_id, nome em inglês) para busca e OCR. */
@@ -110,6 +144,9 @@ class RefDb private constructor(private val db: SQLiteDatabase) {
 
     // ---------------------------------------------------------------- Pokémon
     fun mon(speciesId: Int, gen: Int, abilitiesOn: Boolean): Mon {
+        if (championsMode) champForms(speciesId).firstOrNull()?.let { f ->
+            return f.mon.copy(name = speciesName(speciesId), ability = if (abilitiesOn) f.mon.ability else null)
+        }
         val pid = defaultPokemonId(speciesId)
         val types = pastList(
             "SELECT t.identifier FROM pokemon_types_past x JOIN types t ON t.id = x.type_id",
@@ -146,6 +183,11 @@ class RefDb private constructor(private val db: SQLiteDatabase) {
     private val moveCache = HashMap<String, Move?>()
 
     fun move(name: String): Move? = moveCache.getOrPut(name.lowercase()) {
+        if (championsMode) {
+            query("SELECT name, power, type, category FROM champ_moves WHERE name = ? COLLATE NOCASE", name) {
+                Move(-1, it.getString(0), it.intOrNull(1), it.getString(2), it.getString(3))
+            }.firstOrNull()?.let { return@getOrPut it }
+        }
         val clean = if (name.startsWith("Hidden Power ")) "Hidden Power" else name
         query(
             """SELECT m.id, mn.name, m.power, t.identifier, dc.identifier FROM move_names mn JOIN moves m ON m.id = mn.move_id
@@ -159,7 +201,7 @@ class RefDb private constructor(private val db: SQLiteDatabase) {
     }
 
     /** Golpes que um Pokémon selvagem conhece: os 4 últimos aprendidos por nível até o nível atual. */
-    fun wildMoves(pokemonId: Int, level: Int, versionGroupId: Int): List<Move> = query(
+    fun wildMoves(pokemonId: Int, level: Int, versionGroupId: Int): List<Move> = if (championsMode) emptyList() else query(
         """SELECT mn.name, max(pm.level) AS lv FROM pokemon_moves pm
            JOIN move_names mn ON mn.move_id = pm.move_id
            WHERE pm.pokemon_id = ? AND pm.version_group_id = ? AND pm.pokemon_move_method_id = 1 AND pm.level <= ?
@@ -167,7 +209,13 @@ class RefDb private constructor(private val db: SQLiteDatabase) {
     ) { it.getString(0) }.mapNotNull { move(it) }
 
     /** Todos os golpes que a espécie pode aprender no jogo. */
-    fun learnset(speciesId: Int, versionGroupId: Int): List<LearnedMove> = query(
+    fun learnset(speciesId: Int, versionGroupId: Int): List<LearnedMove> = if (championsMode) {
+        val base = champForms(speciesId).firstOrNull()?.id
+        if (base == null) emptyList() else query(
+            """SELECT l.move_name FROM champ_learnset l LEFT JOIN champ_moves m ON m.name = l.move_name
+               WHERE l.champ_id = ? AND coalesce(m.in_champions, 1) = 1 ORDER BY l.move_name""", base
+        ) { LearnedMove(it.getString(0), "champions", null, null) }
+    } else query(
         """SELECT mn.name, mm.identifier, pm.level, mc.machine_number FROM pokemon_moves pm
            JOIN move_names mn ON mn.move_id = pm.move_id
            JOIN pokemon_move_methods mm ON mm.id = pm.pokemon_move_method_id
@@ -186,7 +234,7 @@ class RefDb private constructor(private val db: SQLiteDatabase) {
     }
 
     // ---------------------------------------------------------------- locais
-    fun spots(speciesId: Int, versionId: Int): List<Spot> = query(
+    fun spots(speciesId: Int, versionId: Int): List<Spot> = if (championsMode) emptyList() else query(
         """SELECT ln.name, coalesce(ap.name, ''), em.identifier, min(e.min_level), max(e.max_level), sum(es.rarity)
            FROM encounters e
            JOIN pokemon p ON p.id = e.pokemon_id AND p.species_id = ?
@@ -201,6 +249,7 @@ class RefDb private constructor(private val db: SQLiteDatabase) {
 
     // ---------------------------------------------------------------- Pokédex regional
     fun regionalDex(versionGroupId: Int): List<DexRow> {
+        if (championsMode) return champSpecies.sorted().map { DexRow(it, it, speciesName(it)) }
         val dexId = query(
             """SELECT min(pvg.pokedex_id) FROM pokedex_version_groups pvg JOIN pokedexes px ON px.id = pvg.pokedex_id
                WHERE pvg.version_group_id = ? AND px.is_main_series = 1""", versionGroupId
@@ -211,7 +260,10 @@ class RefDb private constructor(private val db: SQLiteDatabase) {
     }
 
     // ---------------------------------------------------------------- builds (Smogon)
-    fun builds(speciesId: Int, generation: Int): List<Build> = query(
+    /** Builds da Smogon; no Champions usa os sets próprios do jogo (gravados como geração 100). */
+    fun builds(speciesId: Int, generation: Int): List<Build> = buildsRaw(speciesId, if (championsMode) 100 else generation)
+
+    private fun buildsRaw(speciesId: Int, generation: Int): List<Build> = query(
         """SELECT id, format, set_name, item, nature, moves_json, evs_json FROM build
            WHERE species_id = ? AND generation = ?
            ORDER BY CASE format WHEN 'ou' THEN 0 WHEN 'ubers' THEN 1 WHEN 'uu' THEN 2 ELSE 3 END, set_name""", speciesId, generation
@@ -224,7 +276,7 @@ class RefDb private constructor(private val db: SQLiteDatabase) {
     }
 
     fun build(id: Int): Build? = query("SELECT species_id, generation FROM build WHERE id = ?", id) { it.getInt(0) to it.getInt(1) }
-        .firstOrNull()?.let { (sp, gen) -> builds(sp, gen).firstOrNull { it.id == id } }
+        .firstOrNull()?.let { (sp, gen) -> buildsRaw(sp, gen).firstOrNull { it.id == id } }
 
     private fun firstString(json: String?): String? {
         if (json == null || json == "null") return null

@@ -66,8 +66,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Câmera aberta (modo "Jogo na TV") */
+    var cameraOpen by mutableStateOf(false)
+
+    val isChampions: Boolean get() = version?.versionGroup == "champions"
+
+    /** Nível padrão de um Pokémon novo: 50 no Champions (batalhas niveladas), senão a média do time. */
+    fun defaultLevel(): Int = if (isChampions) 50 else team.map { it.level }.average().takeIf { !it.isNaN() }?.toInt() ?: 10
+
     fun selectVersion(id: Int) {
         val v = ref.version(id)
+        ref.championsMode = v.versionGroup == "champions"
         version = v
         player.currentVersionId = v.id
         overrides = player.ruleOverrides(v.id)
@@ -133,5 +142,5 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Sem nível lido: usa a média do time como estimativa. */
-    private fun guessLevel(): Int = team.map { it.level }.average().takeIf { !it.isNaN() }?.toInt() ?: 10
+    private fun guessLevel(): Int = defaultLevel()
 }

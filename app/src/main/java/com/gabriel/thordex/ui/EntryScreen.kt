@@ -76,11 +76,11 @@ fun EntryScreen(vm: AppViewModel, speciesId: Int) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Btn("Set as enemy", primary = true) {
-                vm.setEnemy(speciesId, vm.enemy?.level ?: 10, "Manual"); vm.entrySpecies = null; vm.tab = Tab.BATTLE
+                vm.setEnemy(speciesId, vm.enemy?.level ?: vm.defaultLevel(), "Manual"); vm.entrySpecies = null; vm.tab = Tab.BATTLE
             }
             val free = (1..6).firstOrNull { s -> vm.team.none { it.slot == s } }
             if (free != null) Btn("Add to team") {
-                vm.saveMember(TeamMember(free, speciesId, vm.team.map { it.level }.average().takeIf { !it.isNaN() }?.toInt() ?: 5, emptyList(), null))
+                vm.saveMember(TeamMember(free, speciesId, vm.defaultLevel(), emptyList(), null))
                 vm.entrySpecies = null; vm.tab = Tab.TEAM
             }
         }

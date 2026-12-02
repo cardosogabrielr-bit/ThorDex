@@ -62,6 +62,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             selectVersion(player.currentVersionId)
             ready = true
+            launch { OcrBus.dexTick.collect { dexVersion++ } }
             OcrBus.events.collect { e -> if (e != null) onOcr(e) }
         }
     }

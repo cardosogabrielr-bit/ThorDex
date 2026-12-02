@@ -53,6 +53,22 @@ fun GameScreen(vm: AppViewModel) {
             T("Reading pauses by itself when the screen does not change, when the display is off and when the device gets hot.", 11.sp, C.muted)
         }
         Card {
+            Label("Notification (single-screen devices)")
+            var notify by remember { mutableStateOf(vm.player.notifyCurrent) }
+            var popup by remember { mutableStateOf(vm.player.popupNew) }
+            T("While live OCR runs, its notification shows the current Pokémon, the recommendation and weaknesses, with Open, Mark caught and Pause buttons.", 12.sp, C.muted)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                T("Show current Pokémon in the notification", 14.sp, modifier = Modifier.weight(1f))
+                Switch(checked = notify, onCheckedChange = { notify = it; vm.player.notifyCurrent = it },
+                    colors = SwitchDefaults.colors(checkedTrackColor = C.cyan, checkedThumbColor = C.text, uncheckedTrackColor = C.line, uncheckedThumbColor = C.text, uncheckedBorderColor = C.line))
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                T("Pop-up at the top for a new Pokémon", 14.sp, modifier = Modifier.weight(1f))
+                Switch(checked = popup, enabled = notify, onCheckedChange = { popup = it; vm.player.popupNew = it },
+                    colors = SwitchDefaults.colors(checkedTrackColor = C.cyan, checkedThumbColor = C.text, uncheckedTrackColor = C.line, uncheckedThumbColor = C.text, uncheckedBorderColor = C.line))
+            }
+        }
+        Card {
             Label("Floating panel (single-screen devices)")
             var overlay by remember { mutableStateOf(vm.player.overlayEnabled && com.gabriel.thordex.overlay.OverlayService.canDraw(ctx)) }
             T("Shows a bubble over the game; tap it to see the recommendation and weaknesses. Hidden from the OCR capture.", 12.sp, C.muted)

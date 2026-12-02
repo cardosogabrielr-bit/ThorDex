@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -24,6 +25,7 @@ import android.util.DisplayMetrics
 import android.view.Display
 import com.gabriel.thordex.data.PlayerDb
 import com.gabriel.thordex.data.RefDb
+import com.gabriel.thordex.logic.BattleSummary
 import com.gabriel.thordex.logic.NameMatcher
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -47,8 +49,13 @@ class CaptureService : Service() {
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_DATA = "data"
         const val ACTION_STOP = "stop"
+        const val ACTION_PAUSE = "pause"
+        const val ACTION_CAUGHT = "caught"
+        const val EXTRA_SPECIES = "species"
         private const val CHANNEL = "ocr"
+        private const val CHANNEL_ALERT = "ocr_alerts"
         private const val NOTIF_ID = 42
+        private const val ALERT_ID = 43
 
         fun start(context: Context, resultCode: Int, data: Intent) {
             val i = Intent(context, CaptureService::class.java)
@@ -80,10 +87,25 @@ class CaptureService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopSelf()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> { stopSelf(); return START_NOT_STICKY }
+            ACTION_PAUSE -> {
+                OcrBus.paused.value = !OcrBus.paused.value
+                lastSummary?.let { s -> handler?.post { showBattle(s, popup = false) } } ?: refreshIdle()
+                return START_NOT_STICKY
+            }
+            ACTION_CAUGHT -> {
+                val sp = intent.getIntExtra(EXTRA_SPECIES, -1)
+                if (sp > 0) handler?.post {
+                    val player = PlayerDb.get(this)
+                    player.setCaught(player.currentVersionId, sp, true, "notification")
+                    OcrBus.dexTick.value++
+                    lastEvent?.let { e -> showBattle(BattleSummary.build(this, e.speciesId, e.level, e.kind == OcrEvent.Kind.WILD_APPEARED), popup = false) }
+                }
+                return START_NOT_STICKY
+            }
         }
+        if (projection != null) return START_NOT_STICKY // já rodando
         startInForeground()
 
         val code = intent?.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED) ?: Activity.RESULT_CANCELED
@@ -103,16 +125,77 @@ class CaptureService : Service() {
         return START_NOT_STICKY
     }
 
+    private var lastSummary: BattleSummary? = null
+    private var lastEvent: OcrEvent? = null
+
     private fun startInForeground() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Live OCR", NotificationManager.IMPORTANCE_LOW))
-        val n = Notification.Builder(this, CHANNEL)
-            .setContentTitle("ThorDex")
-            .setContentText("Reading the game screen for Pokémon")
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_ALERT, "New Pokémon pop-up", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Short pop-up at the top of the screen when a new Pokémon is identified"
+            setSound(null, null)
+            enableVibration(false)
+        })
+        startForeground(NOTIF_ID, baseBuilder().setContentTitle("ThorDex · Live OCR").setContentText("Waiting for a battle…").build(),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+    }
+
+    private fun pending(action: String, req: Int, species: Int? = null): PendingIntent =
+        PendingIntent.getService(this, req, Intent(this, CaptureService::class.java).setAction(action).apply { species?.let { putExtra(EXTRA_SPECIES, it) } },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    private fun openApp(): PendingIntent =
+        PendingIntent.getActivity(this, 1, Intent(this, com.gabriel.thordex.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    private fun baseBuilder(channel: String = CHANNEL): Notification.Builder =
+        Notification.Builder(this, channel)
             .setSmallIcon(android.R.drawable.ic_menu_view)
+            .setContentIntent(openApp())
+            .setColor(0xFFC8102E.toInt())
+            .addAction(Notification.Action.Builder(null, "Open", openApp()).build())
+
+    private fun refreshIdle() {
+        val n = baseBuilder()
+            .setContentTitle(if (OcrBus.paused.value) "ThorDex · OCR paused" else "ThorDex · Live OCR")
+            .setContentText(if (OcrBus.paused.value) "Tap Resume to keep reading the game" else "Waiting for a battle…")
             .setOngoing(true)
+            .addAction(Notification.Action.Builder(null, if (OcrBus.paused.value) "Resume OCR" else "Pause OCR", pending(ACTION_PAUSE, 2)).build())
             .build()
-        startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, n)
+    }
+
+    /** Atualiza a notificação do OCR com o Pokémon atual e, se for novo, mostra o aviso no topo. */
+    private fun showBattle(s: BattleSummary, popup: Boolean) {
+        val player = PlayerDb.get(this)
+        if (!player.notifyCurrent) { refreshIdle(); return }
+        val sprite = com.gabriel.thordex.data.Sprites.get(s.versionGroup, s.speciesId)?.let { Bitmap.createScaledBitmap(it, 192, 192, false) }
+        val big = Notification.BigTextStyle().bigText((listOf(s.headline) + s.details).joinToString("\n"))
+        val nm = getSystemService(NotificationManager::class.java)
+        val main = baseBuilder()
+            .setContentTitle(s.title + if (OcrBus.paused.value) " · paused" else "")
+            .setContentText(s.headline)
+            .setStyle(big)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .apply { if (sprite != null) setLargeIcon(sprite) }
+            .addAction(Notification.Action.Builder(null, "Mark caught", pending(ACTION_CAUGHT, 3, s.speciesId)).build())
+            .addAction(Notification.Action.Builder(null, if (OcrBus.paused.value) "Resume OCR" else "Pause OCR", pending(ACTION_PAUSE, 2)).build())
+            .build()
+        nm.notify(NOTIF_ID, main)
+        if (popup && player.popupNew) {
+            val alert = baseBuilder(CHANNEL_ALERT)
+                .setContentTitle(s.title)
+                .setContentText(s.headline)
+                .setStyle(Notification.BigTextStyle().bigText(s.headline))
+                .setAutoCancel(true)
+                .setTimeoutAfter(8_000)
+                .setCategory(Notification.CATEGORY_STATUS)
+                .apply { if (sprite != null) setLargeIcon(sprite) }
+                .addAction(Notification.Action.Builder(null, "Mark caught", pending(ACTION_CAUGHT, 4, s.speciesId)).build())
+                .build()
+            nm.notify(ALERT_ID, alert)
+        }
     }
 
     private fun setup(code: Int, data: Intent) {
@@ -268,10 +351,19 @@ class CaptureService : Service() {
                 }
                 OcrBus.lastText.value = lines.joinToString(" · ") { it.text }.take(300)
                 OcrBus.status.value = "Live OCR on"
-                parser?.parse(lines)?.let {
+                parser?.parse(lines)?.let { ev ->
                     OcrBus.source.value = "screen"
-                    OcrBus.emit(it)
                     lastEventAt = System.currentTimeMillis()
+                    if (OcrBus.emit(ev) && ev.kind != OcrEvent.Kind.CAUGHT) {
+                        lastEvent = ev
+                        handler?.post {
+                            runCatching {
+                                val s = BattleSummary.build(this, ev.speciesId, ev.level, ev.kind == OcrEvent.Kind.WILD_APPEARED)
+                                lastSummary = s
+                                showBattle(s, popup = true)
+                            }
+                        }
+                    }
                 }
             }
             .addOnCompleteListener {

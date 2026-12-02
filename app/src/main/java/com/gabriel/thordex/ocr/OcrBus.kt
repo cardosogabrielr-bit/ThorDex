@@ -17,10 +17,15 @@ object OcrBus {
     val events: StateFlow<OcrEvent?> = _events
     val lastText = MutableStateFlow("")
 
-    fun emit(e: OcrEvent) {
+    /** Incrementa quando a Pokédex muda fora da tela do app (ex.: botão "Mark caught" da notificação). */
+    val dexTick = MutableStateFlow(0)
+
+    /** Publica um evento; retorna false se for repetição do anterior (mesmo Pokémon há pouco tempo). */
+    fun emit(e: OcrEvent): Boolean {
         val prev = _events.value
         // evita repetir o mesmo Pokémon a cada quadro
-        if (prev != null && prev.speciesId == e.speciesId && prev.kind == e.kind && e.timestamp - prev.timestamp < 15_000 && (e.level == null || e.level == prev.level)) return
+        if (prev != null && prev.speciesId == e.speciesId && prev.kind == e.kind && e.timestamp - prev.timestamp < 15_000 && (e.level == null || e.level == prev.level)) return false
         _events.value = e
+        return true
     }
 }

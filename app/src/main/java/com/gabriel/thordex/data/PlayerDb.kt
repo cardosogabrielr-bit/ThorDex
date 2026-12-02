@@ -65,6 +65,16 @@ class PlayerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         get() = getSetting("ocr_mode") ?: "balanced"
         set(v) = setSetting("ocr_mode", v)
 
+    /** Mostrar o Pokémon atual na notificação do OCR. */
+    var notifyCurrent: Boolean
+        get() = getSetting("notify_current") != "0"
+        set(v) = setSetting("notify_current", if (v) "1" else "0")
+
+    /** Aviso no topo da tela (heads-up) quando aparece um Pokémon novo. */
+    var popupNew: Boolean
+        get() = getSetting("popup_new") != "0"
+        set(v) = setSetting("popup_new", if (v) "1" else "0")
+
     /** Painel flutuante (modo tela única). */
     var overlayEnabled: Boolean
         get() = getSetting("overlay") == "1"

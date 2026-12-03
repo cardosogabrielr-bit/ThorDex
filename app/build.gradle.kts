@@ -10,10 +10,10 @@ android {
 
     defaultConfig {
         applicationId = "com.gabriel.thordex"
-        minSdk = 31
+        minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.4.1"
+        versionCode = 7
+        versionName = "0.4.2"
         // O Thor é ARM64: empacota só essa arquitetura (APK bem menor)
         ndk { abiFilters += "arm64-v8a" }
     }

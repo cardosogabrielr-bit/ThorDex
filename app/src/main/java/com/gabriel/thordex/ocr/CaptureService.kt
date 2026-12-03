@@ -136,8 +136,9 @@ class CaptureService : Service() {
             setSound(null, null)
             enableVibration(false)
         })
-        startForeground(NOTIF_ID, baseBuilder().setContentTitle("ThorDex · Live OCR").setContentText("Waiting for a battle…").build(),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        val first = baseBuilder().setContentTitle("ThorDex · Live OCR").setContentText("Waiting for a battle…").build()
+        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        else startForeground(NOTIF_ID, first)
     }
 
     private fun pending(action: String, req: Int, species: Int? = null): PendingIntent =
@@ -269,9 +270,11 @@ class CaptureService : Service() {
         val idleFor = now - maxOf(lastChangeAt, lastEventAt)
         if (now - lastEventAt in 0..5_000) d *= 3          // acabou de identificar: espera a tela mudar
         else if (idleFor > 20_000) d *= 3                  // tela parada há um tempo (menu, pausa)
-        val thermal = power?.currentThermalStatus ?: PowerManager.THERMAL_STATUS_NONE
-        if (thermal >= PowerManager.THERMAL_STATUS_SEVERE) d *= 3
-        else if (thermal >= PowerManager.THERMAL_STATUS_MODERATE) d *= 2
+        if (Build.VERSION.SDK_INT >= 29) {
+            val thermal = power?.currentThermalStatus ?: PowerManager.THERMAL_STATUS_NONE
+            if (thermal >= PowerManager.THERMAL_STATUS_SEVERE) d *= 3
+            else if (thermal >= PowerManager.THERMAL_STATUS_MODERATE) d *= 2
+        }
         return d.coerceAtMost(6_000)
     }
 

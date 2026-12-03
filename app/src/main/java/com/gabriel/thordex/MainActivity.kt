@@ -65,7 +65,9 @@ class MainActivity : ComponentActivity() {
     /** Captura de tela liberada para sempre? (appop PROJECT_MEDIA = allow, via adb — ver tarefa grantOcrPermission) */
     fun ocrPermanentlyAllowed(): Boolean = try {
         val ops = getSystemService(AppOpsManager::class.java)
-        ops.unsafeCheckOpNoThrow("android:project_media", Process.myUid(), packageName) == AppOpsManager.MODE_ALLOWED
+        val mode = if (Build.VERSION.SDK_INT >= 29) ops.unsafeCheckOpNoThrow("android:project_media", Process.myUid(), packageName)
+        else @Suppress("DEPRECATION") ops.checkOpNoThrow("android:project_media", Process.myUid(), packageName)
+        mode == AppOpsManager.MODE_ALLOWED
     } catch (_: Throwable) { false }
 
     override fun onResume() {

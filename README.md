@@ -29,7 +29,7 @@ Made for the **AYN Thor** (1240×1080 bottom screen, landscape). On **single-scr
 
 ## Requirements
 
-- Android 12 or newer (built for Android 13 on the AYN Thor), ARM64.
+- Android 8.0 or newer, ARM64 (tested on the AYN Thor, Android 13).
 - About 120 MB of free space (offline database + sprites).
 
 ## Install

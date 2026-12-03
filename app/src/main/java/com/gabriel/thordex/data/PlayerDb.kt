@@ -97,20 +97,18 @@ class PlayerDb private constructor(context: Context) : SQLiteOpenHelper(context,
         }
 
     fun markSeen(versionId: Int, speciesId: Int, source: String, level: Int? = null, raw: String? = null) {
-        writableDatabase.execSQL(
-            """INSERT INTO dex_entry (version_id, species_id, seen) VALUES (?, ?, 1)
-               ON CONFLICT (version_id, species_id) DO UPDATE SET seen = 1, updated_at = datetime('now')""",
-            arrayOf(versionId, speciesId)
-        )
+        // sem UPSERT (ON CONFLICT … DO UPDATE exige SQLite 3.24, ausente em Androids antigos)
+        val db = writableDatabase
+        db.execSQL("INSERT OR IGNORE INTO dex_entry (version_id, species_id, seen) VALUES (?, ?, 1)", arrayOf(versionId, speciesId))
+        db.execSQL("UPDATE dex_entry SET seen = 1, updated_at = datetime('now') WHERE version_id = ? AND species_id = ?", arrayOf(versionId, speciesId))
         log(versionId, speciesId, "seen", source, level, raw)
     }
 
     fun setCaught(versionId: Int, speciesId: Int, caught: Boolean, source: String = "manual") {
-        writableDatabase.execSQL(
-            """INSERT INTO dex_entry (version_id, species_id, seen, caught) VALUES (?, ?, 1, ?)
-               ON CONFLICT (version_id, species_id) DO UPDATE SET seen = 1, caught = excluded.caught, updated_at = datetime('now')""",
-            arrayOf(versionId, speciesId, if (caught) 1 else 0)
-        )
+        val db = writableDatabase
+        db.execSQL("INSERT OR IGNORE INTO dex_entry (version_id, species_id, seen, caught) VALUES (?, ?, 1, 0)", arrayOf(versionId, speciesId))
+        db.execSQL("UPDATE dex_entry SET seen = 1, caught = ?, updated_at = datetime('now') WHERE version_id = ? AND species_id = ?",
+            arrayOf(if (caught) 1 else 0, versionId, speciesId))
         if (caught) log(versionId, speciesId, "caught", source, null, null)
     }
 

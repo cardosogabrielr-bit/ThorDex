@@ -75,6 +75,8 @@ dependencies {
     // Banner de rodapé (AdMob) + consentimento (UMP)
     implementation("com.google.android.gms:play-services-ads:23.6.0")
     implementation("com.google.android.ump:user-messaging-platform:3.1.0")
+    // O SDK de anúncios puxa um "listenablefuture" vazio; a câmera (CameraX) precisa da classe de verdade
+    implementation("com.google.guava:guava:33.3.1-android")
     // QR code do Pix (página About)
     implementation("com.google.zxing:core:3.5.3")
 }

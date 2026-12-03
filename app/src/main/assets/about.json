@@ -77,6 +77,11 @@
       "name": "ZXing (QR codes)",
       "license": "Apache License 2.0",
       "url": "https://github.com/zxing/zxing"
+    },
+    {
+      "name": "Google Mobile Ads SDK (AdMob) + User Messaging Platform",
+      "license": "Google APIs Terms of Service — shows one footer banner; asks for consent where required",
+      "url": "https://developers.google.com/admob/android/quick-start"
     }
   ]
 }

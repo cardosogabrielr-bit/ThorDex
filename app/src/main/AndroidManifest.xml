@@ -16,6 +16,10 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.ThorDex">
 
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-1853804616122123~7939405932" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

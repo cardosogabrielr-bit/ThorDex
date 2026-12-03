@@ -12,10 +12,12 @@ android {
         applicationId = "com.gabriel.thordex"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.4.4"
+        versionCode = 10
+        versionName = "0.5.0"
         // O Thor é ARM64: empacota só essa arquitetura (APK bem menor)
         ndk { abiFilters += "arm64-v8a" }
+        // Anúncios: o APK publicado (GitHub Actions, CI=true) usa o bloco real; builds locais usam o bloco de teste
+        buildConfigField("boolean", "USE_TEST_ADS", if (System.getenv("CI") == null) "true" else "false")
     }
 
     signingConfigs {
@@ -44,6 +46,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     androidResources {
         noCompress += "db"
@@ -69,6 +72,9 @@ dependencies {
     // Painel flutuante (Compose numa janela de serviço)
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.savedstate:savedstate-ktx:1.2.1")
+    // Banner de rodapé (AdMob) + consentimento (UMP)
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.google.android.ump:user-messaging-platform:3.1.0")
     // QR code do Pix (página About)
     implementation("com.google.zxing:core:3.5.3")
 }

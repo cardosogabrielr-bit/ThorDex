@@ -16,4 +16,5 @@ Not affiliated with, endorsed or sponsored by Nintendo, Game Freak, Creatures or
 | Google ML Kit Text Recognition | ML Kit Terms of Service | https://developers.google.com/ml-kit/terms |
 | Jetpack Compose / AndroidX | Apache License 2.0 | https://developer.android.com/jetpack/androidx |
 | Kotlin & kotlinx.coroutines | Apache License 2.0 | https://github.com/JetBrains/kotlin |
+| Google Mobile Ads SDK (AdMob) + UMP | Google APIs Terms of Service | https://developers.google.com/admob/android/quick-start |
 | ZXing | Apache License 2.0 | https://github.com/zxing/zxing |

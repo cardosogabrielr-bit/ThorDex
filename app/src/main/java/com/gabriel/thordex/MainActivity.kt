@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.gabriel.thordex.ads.Ads.init(this)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(background = C.bg, surface = C.bg, primary = C.cyan)) {
                 App(vm, onStartOcr = { requestOcr() }, onStopOcr = { CaptureService.stop(this) })
@@ -111,7 +112,8 @@ class MainActivity : ComponentActivity() {
 private fun App(vm: AppViewModel, onStartOcr: () -> Unit, onStopOcr: () -> Unit) {
     Row(Modifier.fillMaxSize().background(C.bg)) {
         Rail(vm)
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             if (!vm.ready) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     T("Preparing the offline Pokédex…", 14.sp, C.muted)
@@ -130,6 +132,9 @@ private fun App(vm: AppViewModel, onStartOcr: () -> Unit, onStopOcr: () -> Unit)
                 Tab.GAME -> GameScreen(vm)
                 Tab.ABOUT -> AboutScreen()
             }
+        }
+        // banner de rodapé (some sozinho se não houver anúncio/consentimento)
+        com.gabriel.thordex.ads.AdBanner()
         }
     }
 }

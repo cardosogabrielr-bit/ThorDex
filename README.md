@@ -74,7 +74,7 @@ Ideas and bug reports are welcome in [Issues](../../issues).
 
 ## Support
 
-ThorDex is free. Ko-fi, Pix and Discord links are coming soon and will also be listed on the app's About page.
+ThorDex is free, with a single light banner at the bottom of the app (never over the game, in the floating panel or in notifications). A consent prompt is shown where the law requires it. Ko-fi, Pix and Discord links are coming soon and will also be listed on the app's About page.
 
 ## Disclaimer
 

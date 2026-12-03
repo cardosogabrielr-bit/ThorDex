@@ -54,6 +54,7 @@ import com.gabriel.thordex.logic.GameRules
 import com.gabriel.thordex.logic.Recommendation
 import com.gabriel.thordex.logic.Recommender
 import com.gabriel.thordex.ocr.OcrBus
+import com.gabriel.thordex.ocr.OcrStartActivity
 import com.gabriel.thordex.ui.C
 import com.gabriel.thordex.ui.Pill
 import com.gabriel.thordex.ui.PokeSprite
@@ -140,6 +141,29 @@ class OverlayService : Service() {
     }
 }
 
+/** Lupa: com o OCR desligado, liga; com ele ligado, lê a tela na hora. Ciano = OCR ligado. */
+@Composable
+private fun ScanButton(running: Boolean, onClick: () -> Unit) {
+    val ring = if (running) C.cyan else C.text
+    Box(
+        Modifier.size(40.dp).background(C.bg, CircleShape).border(2.dp, ring, CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+            val stroke = 2.5.dp.toPx()
+            val r = size.minDimension * 0.32f
+            val c = androidx.compose.ui.geometry.Offset(size.width * 0.42f, size.height * 0.42f)
+            drawCircle(color = ring, radius = r, center = c, style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+            drawLine(
+                color = ring, strokeWidth = stroke,
+                start = androidx.compose.ui.geometry.Offset(c.x + r * 0.72f, c.y + r * 0.72f),
+                end = androidx.compose.ui.geometry.Offset(size.width * 0.92f, size.height * 0.92f),
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            )
+        }
+    }
+}
+
 private data class OverlayData(val rec: Recommendation, val weak: List<Pair<String, Double>>, val versionGroup: String)
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -175,14 +199,17 @@ private fun OverlayContent(onDrag: (Float, Float) -> Unit, onOpenApp: () -> Unit
     }
 
     if (!expanded) {
-        // bolha
-        Box(
-            drag.size(60.dp).background(C.red, CircleShape).border(3.dp, C.text, CircleShape).clickable { expanded = true },
-            contentAlignment = Alignment.Center,
-        ) {
-            val d = data
-            if (d != null) PokeSprite(d.rec.enemy.speciesId, d.versionGroup, 44)
-            else Box(Modifier.size(22.dp).background(if (running) C.cyan else C.muted, CircleShape))
+        // bolha + botão de lupa (liga o OCR / lê a tela agora)
+        Row(drag, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(
+                Modifier.size(60.dp).background(C.red, CircleShape).border(3.dp, C.text, CircleShape).clickable { expanded = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                val d = data
+                if (d != null) PokeSprite(d.rec.enemy.speciesId, d.versionGroup, 44)
+                else Box(Modifier.size(22.dp).background(if (running) C.cyan else C.muted, CircleShape))
+            }
+            ScanButton(running) { OcrStartActivity.launch(ctx) }
         }
         return
     }
@@ -194,13 +221,14 @@ private fun OverlayContent(onDrag: (Float, Float) -> Unit, onOpenApp: () -> Unit
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("ThorDex", color = C.text, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            ScanButton(running) { OcrStartActivity.launch(ctx) }
             Text("App", color = C.cyan, fontSize = 12.sp, modifier = Modifier.clickable { onOpenApp() }.padding(6.dp))
             Text("—", color = C.text, fontSize = 16.sp, modifier = Modifier.clickable { expanded = false }.padding(6.dp))
             Text("✕", color = C.muted, fontSize = 14.sp, modifier = Modifier.clickable { onClose() }.padding(6.dp))
         }
         val d = data
         if (d == null) {
-            Text(if (running) "Waiting for a battle…" else "Live OCR is off. Open the app and start it in Battle.", color = C.muted, fontSize = 12.sp)
+            Text(if (running) "Waiting for a battle… tap the magnifier to scan now." else "Live OCR is off. Tap the magnifier to start it.", color = C.muted, fontSize = 12.sp)
             return@Column
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

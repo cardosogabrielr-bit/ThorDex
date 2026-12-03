@@ -20,7 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Tab(val label: String) { BATTLE("Battle"), TEAM("Team"), DEX("Pokédex"), GAME("Game"), ABOUT("About") }
+enum class Tab(val label: String) { BATTLE("Battle"), TEAM("Team"), DEX("Dex"), GAME("Game"), ABOUT("About") }
 
 data class Enemy(val speciesId: Int, val level: Int, val source: String)
 

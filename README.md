@@ -21,7 +21,7 @@ Made for the **AYN Thor** (1240×1080 bottom screen, landscape). On **single-scr
 - **Builds** — offline competitive sets from Smogon (Gen 1–9), with each move checked against the current game ("TM 24", "Not in FireRed").
 - **Regional Pokédex** — seen / caught tracking per game, fed automatically by the OCR, with game-accurate sprites for Gen 1–5 and default sprites for all 1,025 species.
 - **Pokémon Champions** — selectable as a game: its own roster (with Megas), stats, learnsets, move changes and Smogon sets for VGC 2026 / OU / Battle Stadium. Battle-only, level 50.
-- **Floating panel for single-screen devices** — a draggable bubble over the game; tap it for the recommendation and weaknesses. It is hidden from the OCR capture.
+- **Floating panel for single-screen devices** — a draggable bubble over the game; tap it for the recommendation and weaknesses. The magnifier next to it starts live OCR (or scans right now) without leaving the game. Hidden from the OCR capture.
 - **Notification with the current Pokémon** — the live-OCR notification shows the enemy, who to send and its weaknesses, with *Open*, *Mark caught* and *Pause OCR* buttons, plus an optional pop-up at the top of the screen for each new Pokémon.
 - **Game on TV** — point the rear camera at the TV; the same OCR identifies the Pokémon.
 - **Battery-aware OCR** — capture only at read time, skips unchanged frames, slows down when idle, with the screen off or when the device is hot. Fast / Balanced / Battery saver modes.

@@ -50,6 +50,7 @@ class CaptureService : Service() {
         const val EXTRA_DATA = "data"
         const val ACTION_STOP = "stop"
         const val ACTION_PAUSE = "pause"
+        const val ACTION_SCAN = "scan"
         const val ACTION_CAUGHT = "caught"
         const val EXTRA_SPECIES = "species"
         private const val CHANNEL = "ocr"
@@ -62,6 +63,11 @@ class CaptureService : Service() {
                 .putExtra(EXTRA_RESULT_CODE, resultCode)
                 .putExtra(EXTRA_DATA, data)
             context.startForegroundService(i)
+        }
+
+        /** Lê a tela agora (botão de lupa do widget), mesmo se estiver pausado ou parado. */
+        fun scanNow(context: Context) {
+            context.startService(Intent(context, CaptureService::class.java).setAction(ACTION_SCAN))
         }
 
         fun stop(context: Context) {
@@ -79,6 +85,8 @@ class CaptureService : Service() {
     private var power: PowerManager? = null
 
     @Volatile private var waitingFrame = false
+    /** próxima leitura ignora a comparação de tela (pedido manual pela lupa) */
+    @Volatile private var forceNext = false
     private var lastSignature: IntArray? = null
     private var lastChangeAt = 0L
     private var lastEventAt = 0L
@@ -89,6 +97,15 @@ class CaptureService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> { stopSelf(); return START_NOT_STICKY }
+            ACTION_SCAN -> {
+                if (projection != null) handler?.post {
+                    OcrBus.paused.value = false
+                    forceNext = true
+                    handler?.removeCallbacksAndMessages(null)
+                    requestFrame()
+                }
+                return START_NOT_STICKY
+            }
             ACTION_PAUSE -> {
                 OcrBus.paused.value = !OcrBus.paused.value
                 lastSummary?.let { s -> handler?.post { showBattle(s, popup = false) } } ?: refreshIdle()
@@ -118,6 +135,7 @@ class CaptureService : Service() {
         }
         try {
             setup(code, data)
+            forceNext = true
         } catch (t: Throwable) {
             OcrBus.status.value = "OCR error: ${t.message}"
             stopSelf()
@@ -311,7 +329,10 @@ class CaptureService : Service() {
         val changed = prev == null || diff(prev, sig) > 3.0
         if (changed) lastChangeAt = now
         // tela igual à última leitura: não roda o OCR
-        if (!changed && now - lastChangeAt > 2_000) {
+        val forced = forceNext
+        forceNext = false
+        if (forced) OcrBus.status.value = "Scanning…"
+        if (!forced && !changed && now - lastChangeAt > 2_000) {
             bmp.recycle()
             OcrBus.status.value = "Live OCR on · idle"
             schedule(nextDelay())

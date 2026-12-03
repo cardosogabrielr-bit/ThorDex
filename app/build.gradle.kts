@@ -12,8 +12,8 @@ android {
         applicationId = "com.gabriel.thordex"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.4.3"
+        versionCode = 9
+        versionName = "0.4.4"
         // O Thor é ARM64: empacota só essa arquitetura (APK bem menor)
         ndk { abiFilters += "arm64-v8a" }
     }

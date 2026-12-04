@@ -35,7 +35,14 @@ jobs:
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          set +e
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ $status -ne 0 ]; then
+            # surface the Gradle error as public annotations
+            grep -A6 "What went wrong" build.log | head -25 | while IFS= read -r l; do [ -n "$l" ] && echo "::error::$l"; done
+            exit $status
+          fi
 
       - name: Rename APK
         id: apk

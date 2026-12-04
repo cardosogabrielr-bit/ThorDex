@@ -9,6 +9,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -24,6 +25,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
@@ -86,6 +90,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android 15+: o app desenha atrás das barras; ícones claros sobre o fundo escuro
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         com.gabriel.thordex.ads.Ads.init(this)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(background = C.bg, surface = C.bg, primary = C.cyan)) {
@@ -108,33 +117,80 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Telas estreitas em pé (celulares na vertical): menu embaixo em vez do trilho lateral. */
+@Composable
+private fun isCompactPortrait(): Boolean {
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    return cfg.screenWidthDp < 600 && cfg.screenHeightDp > cfg.screenWidthDp
+}
+
 @Composable
 private fun App(vm: AppViewModel, onStartOcr: () -> Unit, onStopOcr: () -> Unit) {
-    Row(Modifier.fillMaxSize().background(C.bg)) {
-        Rail(vm)
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (!vm.ready) {
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    T("Preparing the offline Pokédex…", 14.sp, C.muted)
+    val compact = isCompactPortrait()
+    androidx.compose.runtime.CompositionLocalProvider(com.gabriel.thordex.ui.LocalCompact provides compact) {
+        // fundo vermelho atrás das barras do sistema; o conteúdo respeita a barra de status/gestos
+        Box(Modifier.fillMaxSize().background(if (compact) C.bg else C.red)) {
+            if (compact) {
+                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    Box(Modifier.weight(1f).fillMaxWidth().background(C.bg)) { Content(vm, onStartOcr, onStopOcr) }
+                    com.gabriel.thordex.ads.AdBanner()
+                    BottomBar(vm)
                 }
-                return@Box
-            }
-            val entry = vm.entrySpecies
-            if (vm.cameraOpen) {
-                CameraScreen(vm)
-            } else if (entry != null) {
-                EntryScreen(vm, entry)
-            } else when (vm.tab) {
-                Tab.BATTLE -> BattleScreen(vm, onStartOcr, onStopOcr)
-                Tab.TEAM -> TeamScreen(vm)
-                Tab.DEX -> DexScreen(vm)
-                Tab.GAME -> GameScreen(vm)
-                Tab.ABOUT -> AboutScreen()
+            } else {
+                Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    Rail(vm)
+                    Column(Modifier.weight(1f).fillMaxHeight().background(C.bg)) {
+                        Box(Modifier.weight(1f).fillMaxWidth()) { Content(vm, onStartOcr, onStopOcr) }
+                        // banner de rodapé (some sozinho se não houver anúncio/consentimento)
+                        com.gabriel.thordex.ads.AdBanner()
+                    }
+                }
             }
         }
-        // banner de rodapé (some sozinho se não houver anúncio/consentimento)
-        com.gabriel.thordex.ads.AdBanner()
+    }
+}
+
+@Composable
+private fun Content(vm: AppViewModel, onStartOcr: () -> Unit, onStopOcr: () -> Unit) {
+    if (!vm.ready) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            T("Preparing the offline Pokédex…", 14.sp, C.muted)
+        }
+        return
+    }
+    val entry = vm.entrySpecies
+    if (vm.cameraOpen) {
+        CameraScreen(vm)
+    } else if (entry != null) {
+        EntryScreen(vm, entry)
+    } else when (vm.tab) {
+        Tab.BATTLE -> BattleScreen(vm, onStartOcr, onStopOcr)
+        Tab.TEAM -> TeamScreen(vm)
+        Tab.DEX -> DexScreen(vm)
+        Tab.GAME -> GameScreen(vm)
+        Tab.ABOUT -> AboutScreen()
+    }
+}
+
+/** Menu inferior para celulares na vertical */
+@Composable
+private fun BottomBar(vm: AppViewModel) {
+    Row(
+        Modifier.fillMaxWidth().background(C.red).padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Tab.entries.forEach { t ->
+            val on = vm.tab == t && vm.entrySpecies == null && !vm.cameraOpen
+            Box(
+                Modifier
+                    .weight(1f)
+                    .background(if (on) C.text else C.redDark, RoundedCornerShape(12.dp))
+                    .clickable { vm.tab = t; vm.entrySpecies = null; vm.cameraOpen = false }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(t.label, color = if (on) C.red else C.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
         }
     }
 }
@@ -162,7 +218,7 @@ private fun Rail(vm: AppViewModel) {
                     .padding(horizontal = 6.dp)
                     .fillMaxWidth()
                     .background(if (on) C.text else C.redDark, RoundedCornerShape(12.dp))
-                    .clickable { vm.tab = t; vm.entrySpecies = null }
+                    .clickable { vm.tab = t; vm.entrySpecies = null; vm.cameraOpen = false }
                     .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center
             ) {

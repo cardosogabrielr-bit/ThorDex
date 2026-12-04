@@ -77,16 +77,20 @@ fun CameraScreen(vm: AppViewModel) {
             }
             return@Column
         }
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1.4f).fillMaxHeight().background(C.card, RoundedCornerShape(14.dp))) {
+        val compact = LocalCompact.current
+        val preview: @Composable (Modifier) -> Unit = { m ->
+            Box(m.background(C.card, RoundedCornerShape(14.dp))) {
                 CameraPreview(vm, lifecycleOwner)
                 // quadro guia: enquadrar a caixa de texto / HUD do jogo
                 Box(
-                    Modifier.align(Alignment.Center).fillMaxWidth(0.85f).fillMaxHeight(0.6f)
+                    Modifier.align(Alignment.Center)
+                        .fillMaxWidth(if (compact) 0.9f else 0.85f).fillMaxHeight(if (compact) 0.35f else 0.6f)
                         .border(2.dp, C.cyan, RoundedCornerShape(12.dp))
                 )
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        }
+        val info: @Composable (Modifier) -> Unit = { m ->
+            Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Card {
                     Label("Identified")
                     val ev = lastEvent
@@ -101,12 +105,20 @@ fun CameraScreen(vm: AppViewModel) {
                         Btn("Open in Battle", primary = true) { vm.cameraOpen = false }
                     } else T("Waiting for a battle message…", 13.sp, C.muted)
                 }
-                Card {
+                if (!compact) Card {
                     Label("Tips")
                     T("Face the TV straight on, keep the text box inside the frame and avoid reflections.", 12.sp, C.muted)
-                }
+                } else T("Tip: face the TV straight on and keep the text box inside the frame.", 11.sp, C.muted)
                 if (lastText.isNotBlank()) T("Reading: $lastText", 10.sp, C.muted)
             }
+        }
+        if (compact) {
+            // celular na vertical: câmera em cima, resultado embaixo
+            preview(Modifier.weight(1f).fillMaxWidth())
+            info(Modifier.fillMaxWidth())
+        } else Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            preview(Modifier.weight(1.4f).fillMaxHeight())
+            info(Modifier.weight(1f))
         }
     }
 }

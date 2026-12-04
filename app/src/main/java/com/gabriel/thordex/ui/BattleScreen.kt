@@ -93,7 +93,7 @@ fun BattleScreen(vm: AppViewModel, onStartOcr: () -> Unit, onStopOcr: () -> Unit
         if (enemy == null) {
             Card {
                 T("No Pokémon yet", 18.sp, weight = FontWeight.Bold)
-                T("Start live OCR and enter a battle on the top screen, or search a Pokémon manually.", 13.sp, C.muted)
+                T(if (singleScreen) "Start live OCR and enter a battle in your game, or search a Pokémon manually." else "Start live OCR and enter a battle on the top screen, or search a Pokémon manually.", 13.sp, C.muted)
                 if (running && lastText.isNotBlank()) T("Reading: $lastText", 11.sp, C.muted)
             }
         } else {
@@ -108,9 +108,17 @@ fun BattleScreen(vm: AppViewModel, onStartOcr: () -> Unit, onStopOcr: () -> Unit
                     }
                     Stepper(enemy.level, { vm.enemy = enemy.copy(level = it) })
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val caught = d?.caught == true
-                    T(if (caught) "Caught" else if (d?.seen == true) "Seen · not caught yet" else "New", 12.sp, if (caught) C.cyan else C.yellow, FontWeight.SemiBold, Modifier.weight(1f))
+                val caught = d?.caught == true
+                val statusText = if (caught) "Caught" else if (d?.seen == true) "Seen · not caught yet" else "New"
+                if (LocalCompact.current) {
+                    // celular na vertical: status numa linha, botões na outra
+                    T(statusText, 12.sp, if (caught) C.cyan else C.yellow, FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Btn(if (caught) "Unmark caught" else "Mark caught") { vm.setCaught(enemy.speciesId, !caught) }
+                        Btn("Entry") { vm.entrySpecies = enemy.speciesId }
+                    }
+                } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    T(statusText, 12.sp, if (caught) C.cyan else C.yellow, FontWeight.SemiBold, Modifier.weight(1f))
                     Btn(if (caught) "Unmark caught" else "Mark caught") { vm.setCaught(enemy.speciesId, !caught) }
                     Btn("Entry") { vm.entrySpecies = enemy.speciesId }
                 }

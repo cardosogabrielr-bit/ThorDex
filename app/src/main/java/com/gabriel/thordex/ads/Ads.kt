@@ -90,7 +90,8 @@ fun AdBanner(modifier: Modifier = Modifier) {
     val ready by Ads.ready.collectAsState()
     if (!ready) return
     val context = LocalContext.current
-    val widthDp = LocalConfiguration.current.screenWidthDp - 76 // largura da área de conteúdo (sem o menu lateral)
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().background(C.bg), contentAlignment = Alignment.Center) {
+    val widthDp = maxWidth.value.toInt() // largura real da área do banner (com ou sem menu lateral)
     val adView = remember(widthDp) {
         AdView(context).apply {
             setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp.coerceAtLeast(320)))
@@ -99,7 +100,6 @@ fun AdBanner(modifier: Modifier = Modifier) {
         }
     }
     DisposableEffect(adView) { onDispose { adView.destroy() } }
-    Box(modifier.fillMaxWidth().background(C.bg), contentAlignment = Alignment.Center) {
-        AndroidView(factory = { adView })
+    AndroidView(factory = { adView })
     }
 }

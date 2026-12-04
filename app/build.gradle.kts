@@ -14,8 +14,8 @@ android {
         applicationId = "com.gabriel.thordex"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.5.2"
+        versionCode = 13
+        versionName = "0.5.3"
         // O Thor é ARM64: empacota só essa arquitetura (APK bem menor)
         ndk { abiFilters += "arm64-v8a" }
         // Anúncios: o APK publicado (GitHub Actions, CI=true) usa o bloco real; builds locais usam o bloco de teste

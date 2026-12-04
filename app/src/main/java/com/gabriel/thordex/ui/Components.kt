@@ -50,6 +50,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
+/** true em celulares na vertical (menu embaixo, listas em grade, câmera empilhada) */
+val LocalCompact = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 object C {
     val bg = Color(0xFF05080B)
     val card = Color(0xFF121A21)

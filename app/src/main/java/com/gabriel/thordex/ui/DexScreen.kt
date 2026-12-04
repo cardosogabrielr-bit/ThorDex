@@ -14,6 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -70,7 +78,19 @@ fun DexScreen(vm: AppViewModel) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("All", "Missing", "Seen only").forEachIndexed { i, l -> Btn(l, primary = filter == i) { filter = i } }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (LocalCompact.current) {
+            // celular na vertical: lista dupla (2 colunas)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                gridItems(shown, key = { it.speciesId }) { r ->
+                    val st = dex[r.speciesId]
+                    DexCell(vm, r, st?.first == true, st?.second == true)
+                }
+            }
+        } else LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(shown, key = { it.speciesId }) { r ->
                 val st = dex[r.speciesId]
                 val isSeen = st?.first == true
@@ -96,5 +116,41 @@ fun DexScreen(vm: AppViewModel) {
                 }
             }
         }
+    }
+}
+
+/** Célula compacta da Dex (grade de 2 colunas no celular) */
+@Composable
+private fun DexCell(vm: AppViewModel, r: DexRow, isSeen: Boolean, isCaught: Boolean) {
+    val known = isSeen || isCaught
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(C.card, RoundedCornerShape(12.dp))
+            .clickable { vm.entrySpecies = r.speciesId }
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T("#%03d".format(r.number), 11.sp, C.muted, modifier = Modifier.weight(1f))
+            // marcar capturado: bolinha tocável
+            Box(
+                Modifier
+                    .size(26.dp)
+                    .background(if (isCaught) C.cyan else C.chip, CircleShape)
+                    .border(2.dp, if (isCaught) C.cyan else C.line, CircleShape)
+                    .clickable { vm.setCaught(r.speciesId, !isCaught) },
+                contentAlignment = Alignment.Center
+            ) { if (isCaught) T("✓", 13.sp, C.dark, FontWeight.Bold) }
+        }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            PokeSprite(r.speciesId, vm.version?.versionGroup, 64, dim = !known)
+        }
+        Text(
+            if (known) r.name else "———",
+            color = if (known) C.text else C.muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth()
+        )
+        T(if (isCaught) "Caught" else if (isSeen) "Seen" else "Not seen", 11.sp, if (isCaught) C.cyan else if (isSeen) C.yellow else C.muted)
     }
 }

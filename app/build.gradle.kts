@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -33,7 +35,7 @@ android {
         // Chave de upload da Google Play: NUNCA versionada. Vem dos secrets do GitHub Actions
         // (THORDEX_KEYSTORE_*) ou de um keystore.properties local (também fora do git).
         val localProps = rootProject.file("keystore.properties").takeIf { it.exists() }
-            ?.let { f -> java.util.Properties().apply { f.inputStream().use { load(it) } } }
+            ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
         fun secret(env: String, prop: String): String? = System.getenv(env) ?: localProps?.getProperty(prop)
         val storePath = secret("THORDEX_KEYSTORE_FILE", "storeFile")
         if (storePath != null && file(storePath).exists()) {

@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,6 +116,21 @@ fun AboutScreen() {
                         T(a.name, 14.sp, weight = FontWeight.Bold)
                         if (a.description.isNotBlank()) T(a.description, 12.sp, C.muted)
                     }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- privacidade
+        val adPrivacy by com.gabriel.thordex.ads.Ads.privacyOptionsRequired.collectAsState()
+        Card {
+            Label("Privacy")
+            T("Screen reading and camera run only on this device. Nothing is saved or uploaded. Ads are served by Google AdMob.", 12.sp, C.muted)
+            Btn("Privacy policy") { uri.openUri(com.gabriel.thordex.ads.Ads.PRIVACY_POLICY_URL) }
+            if (adPrivacy) {
+                Btn("Ad privacy choices") {
+                    var c: android.content.Context? = context
+                    while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+                    (c as? android.app.Activity)?.let { com.gabriel.thordex.ads.Ads.showPrivacyOptions(it) }
                 }
             }
         }

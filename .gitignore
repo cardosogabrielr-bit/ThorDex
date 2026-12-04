@@ -3,3 +3,7 @@ build/
 local.properties
 .idea/
 *.iml
+# chaves de assinatura (nunca versionar)
+*.jks
+keystore.properties
+release-key/

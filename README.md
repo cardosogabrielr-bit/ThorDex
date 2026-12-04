@@ -83,3 +83,9 @@ ThorDex is a free, non-commercial fan project. Pokémon and all related names, c
 ## License
 
 © 2026 Gabriel Cardoso. All rights reserved — free for personal use. Third-party licenses are listed in [NOTICE.md](NOTICE.md) and on the app's About page.
+
+## Google Play
+
+- Privacy policy: https://cardosogabrielr-bit.github.io/ThorDex/privacy.html (source in `docs/`)
+- Play builds are an AAB signed with a private upload key. The key is **never** committed. CI reads it from the repository secrets `THORDEX_KEYSTORE_BASE64`, `THORDEX_KEYSTORE_PASSWORD`, `THORDEX_KEY_ALIAS` and `THORDEX_KEY_PASSWORD`, and uploads `ThorDex-vX.Y.Z-play.aab` as a workflow artifact.
+- APKs on GitHub Releases still use the shared debug key. They can't update a copy installed from Google Play, and a Play copy can't update them: uninstall one before installing the other.

@@ -41,6 +41,24 @@ object Ads {
     val ready = MutableStateFlow(false)
     private val started = AtomicBoolean(false)
 
+    const val PRIVACY_POLICY_URL = "https://cardosogabrielr-bit.github.io/ThorDex/privacy.html"
+
+    /** true quando a lei local (ex.: GDPR) exige um botão para rever a escolha de anúncios */
+    val privacyOptionsRequired = MutableStateFlow(false)
+
+    /** Reabre o formulário de consentimento do Google (UMP) */
+    fun showPrivacyOptions(activity: Activity) {
+        UserMessagingPlatform.showPrivacyOptionsForm(activity) { _ ->
+            val consent = UserMessagingPlatform.getConsentInformation(activity)
+            if (consent.canRequestAds()) start(activity)
+        }
+    }
+
+    private fun refreshPrivacyFlag(activity: Activity) {
+        privacyOptionsRequired.value = UserMessagingPlatform.getConsentInformation(activity)
+            .privacyOptionsRequirementStatus == com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+    }
+
     fun init(activity: Activity) {
         val consent = UserMessagingPlatform.getConsentInformation(activity)
         consent.requestConsentInfoUpdate(
@@ -48,6 +66,7 @@ object Ads {
             ConsentRequestParameters.Builder().build(),
             {
                 UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { _ ->
+                    refreshPrivacyFlag(activity)
                     if (consent.canRequestAds()) start(activity)
                 }
             },

@@ -1,4 +1,4 @@
-name: Build APK
+name: Build APK + Play bundle
 
 on:
   push:
@@ -49,6 +49,35 @@ jobs:
         with:
           name: ${{ steps.apk.outputs.name }}
           path: ${{ steps.apk.outputs.name }}
+
+      # ---- Google Play: AAB de release assinado com a chave de upload (secrets do repositório) ----
+      - name: Build Play bundle (AAB)
+        id: aab
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.THORDEX_KEYSTORE_BASE64 }}
+          THORDEX_KEYSTORE_PASSWORD: ${{ secrets.THORDEX_KEYSTORE_PASSWORD }}
+          THORDEX_KEY_ALIAS: ${{ secrets.THORDEX_KEY_ALIAS }}
+          THORDEX_KEY_PASSWORD: ${{ secrets.THORDEX_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::Secrets THORDEX_KEYSTORE_* not set — skipping the Play bundle"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export THORDEX_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          ./gradlew bundleRelease --stacktrace
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          NAME="ThorDex-v${VERSION}-play.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "$NAME"
+          rm -f "$RUNNER_TEMP/upload.jks"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.aab.outputs.name != ''
+        with:
+          name: ${{ steps.aab.outputs.name }}
+          path: ${{ steps.aab.outputs.name }}
 
       - name: Publish release
         if: github.event_name == 'release' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))

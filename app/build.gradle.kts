@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.gabriel.thordex"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.gabriel.thordex"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 10
-        versionName = "0.5.0"
+        targetSdk = 36
+        versionCode = 11
+        versionName = "0.5.1"
         // O Thor é ARM64: empacota só essa arquitetura (APK bem menor)
         ndk { abiFilters += "arm64-v8a" }
         // Anúncios: o APK publicado (GitHub Actions, CI=true) usa o bloco real; builds locais usam o bloco de teste
@@ -30,11 +30,27 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Chave de upload da Google Play: NUNCA versionada. Vem dos secrets do GitHub Actions
+        // (THORDEX_KEYSTORE_*) ou de um keystore.properties local (também fora do git).
+        val localProps = rootProject.file("keystore.properties").takeIf { it.exists() }
+            ?.let { f -> java.util.Properties().apply { f.inputStream().use { load(it) } } }
+        fun secret(env: String, prop: String): String? = System.getenv(env) ?: localProps?.getProperty(prop)
+        val storePath = secret("THORDEX_KEYSTORE_FILE", "storeFile")
+        if (storePath != null && file(storePath).exists()) {
+            create("upload") {
+                storeFile = file(storePath)
+                storePassword = secret("THORDEX_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = secret("THORDEX_KEY_ALIAS", "keyAlias") ?: "upload"
+                keyPassword = secret("THORDEX_KEY_PASSWORD", "keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Sem a chave de upload, o AAB sai sem assinatura (não serve para a Play, mas o build não quebra)
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
     }
     compileOptions {

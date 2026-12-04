@@ -224,7 +224,8 @@ class CaptureService : Service() {
         power = getSystemService(PowerManager::class.java)
 
         val mpm = getSystemService(MediaProjectionManager::class.java)
-        val mp = mpm.getMediaProjection(code, data)
+        // API 36: getMediaProjection pode devolver null (permissão negada ou expirada)
+        val mp = mpm.getMediaProjection(code, data) ?: run { stopSelf(); return }
         projection = mp
         mp.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() { stopSelf() }
